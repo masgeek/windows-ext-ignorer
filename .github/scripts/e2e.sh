@@ -58,8 +58,25 @@ if (cd "$WORK/baseline" && "$COMPOSER" update --no-progress >"$WORK/baseline.log
 if [ "$ACTUAL" != "$EXPECTED" ]; then
   echo "FAIL: baseline was expected to $EXPECTED but it did $ACTUAL"; cat "$WORK/baseline.log"; exit 1
 fi
-if [ "$EXPECTED" = fail ] && ! grep -q "ext-pcntl" "$WORK/baseline.log"; then
-  echo "FAIL: baseline failed, but not because of the missing extension"; cat "$WORK/baseline.log"; exit 1
+REASON="$(grep -E "fixture/needs-pcntl .*requires ext-(pcntl|posix) .*missing from your system" "$WORK/baseline.log" || true)"
+if [ "$EXPECTED" = fail ]; then
+  # The failure must be caused by the package needing Linux-only extensions, not by anything else.
+  if [ -z "$REASON" ]; then
+    echo "FAIL: baseline failed, but not because the package needs the missing pcntl/posix extensions"; cat "$WORK/baseline.log"; exit 1
+  fi
+  echo "Expected failure, caused by a package that needs Linux-specific extensions:"
+  echo "$REASON" | sed 's/^ *-* */  > /'
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    {
+      echo "### Expected failure on $(php -r 'echo PHP_OS_FAMILY;') (without the plugin)"
+      echo
+      echo "Installing a package that needs Linux-specific extensions is rejected by Composer:"
+      echo
+      echo '```'
+      echo "$REASON" | sed 's/^ *-* *//'
+      echo '```'
+    } >> "$GITHUB_STEP_SUMMARY"
+  fi
 fi
 echo "OK: baseline did $ACTUAL as expected"
 

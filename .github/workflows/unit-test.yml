@@ -6,9 +6,11 @@ on:
     branches: [ main,develop ]
   workflow_dispatch:
 
+# One run per branch/PR: a newer push cancels the older run, but never on develop/main,
+# because the release workflows start from a completed UnitTests run on those branches.
 concurrency:
-  group: unit-test-${{ github.repository_owner }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  group: unit-test-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
 
 jobs:
   unit-test:
