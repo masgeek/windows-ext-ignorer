@@ -28,7 +28,8 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "test:coverage": "phpunit --coverage-clover coverage/clover.xml"
     },
     "extra": {
         "class": "Masgeek\\Plugin"
