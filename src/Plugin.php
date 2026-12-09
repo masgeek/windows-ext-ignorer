@@ -8,6 +8,8 @@ use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\IO\IOInterface;
 use Composer\Plugin\PluginEvents;
 use Composer\Plugin\PluginInterface;
+use Composer\Semver\VersionParser;
+use UnexpectedValueException;
 
 class Plugin implements PluginInterface, EventSubscriberInterface
 {
@@ -114,9 +116,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         $valid = [];
         foreach ($configured as $ext => $version) {
-            if (!is_string($ext) || !is_string($version) || $version === '') {
+            if (!is_string($ext) || !is_string($version) || !$this->isValidVersion($version)) {
                 $label = is_string($ext) ? $ext : json_encode($ext);
-                $this->warn("extra.ignored-extensions: skipping invalid entry {$label} (expected \"ext-name\": \"1.0.0\").");
+                $this->warn("extra.ignored-extensions: skipping invalid entry {$label} (expected \"ext-name\": \"1.0.0\" with a valid version).");
                 continue;
             }
             $valid[strtolower($ext)] = $version;
@@ -138,6 +140,16 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     private function warn(string $message): void
     {
         $this->io->writeError("<warning>windows-ext-ignorer: {$message}</warning>");
+    }
+
+    private function isValidVersion(string $version): bool
+    {
+        try {
+            (new VersionParser())->normalize($version);
+            return true;
+        } catch (UnexpectedValueException) {
+            return false;
+        }
     }
 
     protected function isWindows(): bool

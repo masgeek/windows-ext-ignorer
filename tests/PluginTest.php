@@ -94,6 +94,27 @@ class PluginTest extends TestCase
         $this->assertCount(2, $warnings);
     }
 
+    public function testMalformedVersionStringIsSkippedWithWarning(): void
+    {
+        $io = $this->createMock(IOInterface::class);
+        $messages = [];
+        $io->method('writeError')->willReturnCallback(function ($message) use (&$messages): void {
+            $messages[] = (string) $message;
+        });
+
+        $platform = $this->applyPlugin(
+            true,
+            ['ignored-extensions' => ['ext-gd' => 'not-a-version', 'ext-sockets' => '2.1.0']],
+            [],
+            $io
+        );
+
+        $this->assertArrayNotHasKey('ext-gd', $platform);
+        $this->assertSame('2.1.0', $platform['ext-sockets']);
+        $warnings = array_filter($messages, static fn (string $m): bool => str_contains($m, '<warning>'));
+        $this->assertCount(1, $warnings);
+    }
+
     public function testNonArrayExtraFallsBackToDefaults(): void
     {
         $this->assertSame(
