@@ -3,3 +3,5 @@ phpunit.xml
 report
 vendor
 .idea
+.phpunit.result.cache
+coverage

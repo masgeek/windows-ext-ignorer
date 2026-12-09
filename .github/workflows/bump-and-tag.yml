@@ -1,13 +1,19 @@
 name: BumpVersion
 on:
-  push:
-    branches:
-      - 'main'
-  workflow_dispatch:
+  workflow_run:
+    workflows: ["UnitTests"]
+    types: [completed]
+    # Only runs of the main branch start a version bump
+    branches: [main]
 
 jobs:
   bump-tag-version:
     runs-on: ubuntu-26.04
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     permissions:
       contents: write
     concurrency:
@@ -15,6 +21,8 @@ jobs:
       group: bump-version-${{ github.ref }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Generate Tag
         id: tag_version
         uses: masgeek/github-tag-action@release
