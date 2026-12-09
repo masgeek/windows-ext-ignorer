@@ -1,30 +1,32 @@
 name: BumpVersion
 on:
-  push:
-    branches:
-      - 'main'
-  workflow_dispatch:
+  workflow_run:
+    workflows: ["UnitTests"]
+    types: [completed]
 
 jobs:
   bump-tag-version:
     runs-on: ubuntu-26.04
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
     permissions:
       contents: write
     concurrency:
-      cancel-in-progress: false
+      cancel-in-progress: true
       group: bump-version-${{ github.ref }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Generate Tag
         id: tag_version
-        uses: masgeek/github-tag-action@566c97a352f7fb3401b41e4fef52ef5b2077a7ea # release
+        uses: masgeek/github-tag-action@release
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           tag_prefix: ""
           create_annotated_tag: true
 
       - name: Create a GitHub release
-        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
+        uses: ncipollo/release-action@v1.21.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ steps.tag_version.outputs.new_tag }}
