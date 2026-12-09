@@ -45,21 +45,21 @@ class PluginTest extends TestCase
         }
 
         $links = array_map(function (string $name): Link {
-            $link = $this->createMock(Link::class);
+            $link = $this->createStub(Link::class);
             $link->method('getTarget')->willReturn($name);
             return $link;
         }, $requires);
 
-        $package = $this->createMock(RootPackageInterface::class);
+        $package = $this->createStub(RootPackageInterface::class);
         $package->method('getExtra')->willReturn($extra);
         $package->method('getRequires')->willReturn($links);
 
-        $composer = $this->createMock(Composer::class);
+        $composer = $this->createStub(Composer::class);
         $composer->method('getConfig')->willReturn($config);
         $composer->method('getPackage')->willReturn($package);
 
         if ($io === null) {
-            $io = $this->createMock(IOInterface::class);
+            $io = $this->createStub(IOInterface::class);
             $io->method('writeError')->willReturnCallback(function ($message): void {
                 $this->messages[] = (string) $message;
             });
@@ -198,7 +198,7 @@ class PluginTest extends TestCase
     public function testLifecycleHooksAreNoOps(): void
     {
         $plugin = new Plugin();
-        $composer = $this->createMock(Composer::class);
+        $composer = $this->createStub(Composer::class);
         $io = $this->createMock(IOInterface::class);
         $io->expects($this->never())->method('write');
         $io->expects($this->never())->method('writeError');

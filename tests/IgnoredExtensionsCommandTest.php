@@ -33,10 +33,10 @@ class IgnoredExtensionsCommandTest extends TestCase
         $config = new Config(false);
         $config->merge(['config' => ['home' => $this->home]]);
 
-        $package = $this->createMock(RootPackageInterface::class);
+        $package = $this->createStub(RootPackageInterface::class);
         $package->method('getExtra')->willReturn($extra);
 
-        $composer = $this->createMock(Composer::class);
+        $composer = $this->createStub(Composer::class);
         $composer->method('getConfig')->willReturn($config);
         $composer->method('getPackage')->willReturn($package);
 

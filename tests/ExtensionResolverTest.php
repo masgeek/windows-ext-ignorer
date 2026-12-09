@@ -131,7 +131,7 @@ class ExtensionResolverTest extends TestCase
     {
         $home = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'wei-' . uniqid();
         mkdir($home);
-        $composer = $this->createMock(Composer::class);
+        $composer = $this->createStub(Composer::class);
         $config = new Config(false);
         $config->merge(['config' => ['home' => $home]]);
         $composer->method('getConfig')->willReturn($config);
@@ -204,9 +204,9 @@ class ExtensionResolverTest extends TestCase
     {
         $config = new Config(false);
         $config->merge(['config' => ['platform' => ['ext-pcntl' => '1.0.0', 'ext-posix' => '7.0.0']]]);
-        $package = $this->createMock(\Composer\Package\RootPackageInterface::class);
+        $package = $this->createStub(\Composer\Package\RootPackageInterface::class);
         $package->method('getExtra')->willReturn([]);
-        $composer = $this->createMock(Composer::class);
+        $composer = $this->createStub(Composer::class);
         $composer->method('getConfig')->willReturn($config);
         $composer->method('getPackage')->willReturn($package);
 
