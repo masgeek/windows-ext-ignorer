@@ -9,7 +9,7 @@ jobs:
     steps:
       - name: Approve pull request
         if: github.actor != 'masgeek'
-        uses: andrewmusgrave/automatic-pull-request-review@0.0.5
+        uses: andrewmusgrave/automatic-pull-request-review@5351aff944ea8013eb2a8d162d98903a5bef2da6 # 0.0.5
         with:
           repo-token: '${{ secrets.GITHUB_TOKEN }}'
           event: APPROVE
