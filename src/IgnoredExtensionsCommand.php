@@ -9,8 +9,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * `composer ignored-extensions`: shows which extensions would be spoofed and why, on any OS.
- *
- * @codeCoverageIgnore Thin console wrapper around ExtensionResolver (covered by its tests).
  */
 class IgnoredExtensionsCommand extends BaseCommand
 {

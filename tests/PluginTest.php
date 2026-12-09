@@ -207,4 +207,36 @@ class PluginTest extends TestCase
         $plugin->uninstall($composer, $io);
         $this->assertSame([\Composer\Plugin\PluginEvents::INIT => ['onInit']], Plugin::getSubscribedEvents());
     }
+
+    public function testInjectedExtensionsAreTracked(): void
+    {
+        $this->applyPlugin(true);
+
+        $this->assertContains('ext-pcntl', Plugin::injectedExtensions());
+        $this->assertContains('ext-posix', Plugin::injectedExtensions());
+    }
+
+    public function testRuntimeSeamsUseRealEnvironment(): void
+    {
+        $plugin = new class extends Plugin {
+            public function exposedIsWindows(): bool
+            {
+                return $this->isWindows();
+            }
+
+            public function exposedResolver(): ExtensionResolver
+            {
+                return $this->createResolver();
+            }
+
+            public function exposedGlobalExtra(): ?array
+            {
+                return $this->globalExtra();
+            }
+        };
+
+        $this->assertSame(PHP_OS_FAMILY === 'Windows', $plugin->exposedIsWindows());
+        $this->assertInstanceOf(ExtensionResolver::class, $plugin->exposedResolver());
+        $this->assertNull($plugin->exposedGlobalExtra());
+    }
 }
