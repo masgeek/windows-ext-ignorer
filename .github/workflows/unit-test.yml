@@ -78,28 +78,8 @@ jobs:
           name: coverage-report-${{ matrix.os }}-${{ matrix.php }}
           path: coverage/
 
+  # Runs only after every unit-test job has passed; lives in its own file (e2e.yml).
   e2e:
-    # Real Composer run against a fixture package that requires ext-pcntl and ext-posix.
-    # Windows (extensions missing): baseline fails, with the plugin it passes.
-    # Linux (extensions present): both pass.
-    name: E2E (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-26.04, windows-latest]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          tools: composer:v2
-
-      - name: Run end-to-end check
-        shell: bash
-        run: bash .github/scripts/e2e.sh
+    name: E2E
+    needs: unit-test
+    uses: ./.github/workflows/e2e.yml

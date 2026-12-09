@@ -1,0 +1,31 @@
+name: E2E
+
+# Real Composer run against a fixture package that requires ext-pcntl and ext-posix (Linux-specific extensions).
+# On Windows the extensions are missing: the baseline install must fail for exactly that reason,
+# and the same install with the plugin must pass.
+#
+# Called from unit-test.yml after the unit tests succeed; can also be started by hand.
+# Do not add a `concurrency` block here: the caller's group already applies and a duplicate would deadlock.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    name: E2E (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+
+      - name: Run end-to-end check
+        shell: bash
+        run: bash .github/scripts/e2e.sh
