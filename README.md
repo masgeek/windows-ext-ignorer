@@ -77,7 +77,7 @@ By default the plugin spoofs `ext-pcntl` and `ext-posix` (version `1.0.0`). Conf
 
 ### `ignored-extensions`
 - **Map form:** `"ext-name": "version"` adds or overrides an extension.
-- **List form:** `["sockets", "ext-gd"]` uses version `1.0.0`; the `ext-` prefix is added if missing (`lib-*` names are kept as is).
+- **List form:** `["sockets", "ext-gd"]` uses version `1.0.0`; the `ext-` prefix is added if missing (`lib-*` names are kept as is), and whitespace becomes a dash like Composer does for loaded extensions (`"Zend OPcache"` is `ext-zend-opcache`). Names Composer would reject are skipped with a warning.
 - **Remove a default:** `"ext-posix": false`.
 
 ### `windows-ext-ignorer` options
@@ -154,7 +154,7 @@ Invalid configuration entries are skipped with a warning that is always shown.
 
 ## 🧪 Development
 
-Requires PHP 8.0+ and Composer 2.
+The plugin itself runs on PHP 8.0+ with Composer 2. Developing it needs PHP 8.1+, because the test suite uses PHPUnit 10.5 or newer (the `phpunit.xml.dist` format used here is not valid for PHPUnit 9).
 
 ```bash
 composer install

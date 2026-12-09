@@ -316,7 +316,14 @@ final class ExtensionResolver
                 continue;
             }
 
-            $parsed[$this->normalize($name)] = $version;
+            $normalized = $this->normalize($name);
+            if (!$this->isValidPlatformName($normalized)) {
+                $warnings[] = "{$label}: extra.ignored-extensions: skipping invalid extension name \"{$name}\" "
+                    . '(letters, digits, "-", "_" and "." only, e.g. "ext-sockets").';
+                continue;
+            }
+
+            $parsed[$normalized] = $version;
         }
 
         return $parsed;
@@ -332,9 +339,16 @@ final class ExtensionResolver
         }
     }
 
+    /** Composer's platform package name rule for ext-* and lib-* packages. */
+    private function isValidPlatformName(string $name): bool
+    {
+        return preg_match('/^(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*$/', $name) === 1;
+    }
+
     private function normalize(string $name): string
     {
-        $name = strtolower(trim($name));
+        // Same mapping Composer uses for loaded extensions: lower-case, whitespace becomes a dash ("Zend OPcache" => zend-opcache).
+        $name = strtolower((string) preg_replace('/\s+/', '-', trim($name)));
 
         return str_starts_with($name, 'ext-') || str_starts_with($name, 'lib-') ? $name : 'ext-' . $name;
     }
