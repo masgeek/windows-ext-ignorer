@@ -38,6 +38,16 @@ class ExtensionResolverTest extends TestCase
         $this->assertArrayHasKey('ext-gd', $r);
     }
 
+    public function testWhitespaceBecomesDashAndInvalidNamesAreSkipped(): void
+    {
+        $r = $this->resolver()->resolve([], ['ignored-extensions' => ['Zend OPcache', 'ext-', 'ext-a b!', '-']], [], []);
+        $byName = $this->byName($r);
+
+        $this->assertArrayHasKey('ext-zend-opcache', $byName);
+        $this->assertArrayNotHasKey('ext-', $byName);
+        $this->assertCount(3, $r['warnings']);
+    }
+
     public function testLibPrefixIsKept(): void
     {
         $r = $this->byName($this->resolver()->resolve([], ['ignored-extensions' => ['lib-curl' => '8.0.0']], [], []));
