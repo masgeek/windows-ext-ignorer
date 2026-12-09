@@ -55,26 +55,62 @@ When running any Composer command:
 
 ## 🔧 Customizing Ignored Extensions
 
-By default, the plugin injects these extensions into Composer’s `platform` config:
-- `ext-pcntl`: `1.0.0`
-- `ext-posix`: `1.0.0`
+By default the plugin spoofs `ext-pcntl` and `ext-posix` (version `1.0.0`). Configure more under `extra` in your `composer.json`:
 
-If you want to ignore additional (or different) extensions, you can specify them in your `composer.json` file under the `extra` section.
-
-### Example `composer.json` Configuration:
 ```json
 {
   "extra": {
     "ignored-extensions": {
-      "ext-pcntl": "1.0.0",
-      "ext-posix": "1.0.0",
-      "ext-sockets": "1.0.0"
+      "ext-sockets": "2.0.0",
+      "ext-posix": false
+    },
+    "windows-ext-ignorer": {
+      "only-missing": true,
+      "strict-root": false,
+      "guard": "warn"
     }
   }
 }
 ```
 
-You can specify **any** extensions that are not supported or available in your Windows environment.
+### `ignored-extensions`
+- **Map form:** `"ext-name": "version"` adds or overrides an extension.
+- **List form:** `["sockets", "ext-gd"]` uses version `1.0.0`; the `ext-` prefix is added if missing (`lib-*` names are kept as is).
+- **Remove a default:** `"ext-posix": false`.
+
+### `windows-ext-ignorer` options
+| Option | Default | Effect |
+|---|---|---|
+| `enabled` | `true` | `false` turns the plugin off for this project. |
+| `only-missing` | `true` | Skip extensions that are actually loaded in PHP, so a real `ext-sockets` is never faked. |
+| `strict-root` | `false` | Never spoof extensions your own root `composer.json` requires; only extensions required by dependencies are spoofed. Composer's `platform` config is global, so this is the closest to per-package scoping. |
+| `guard` | `"warn"` | What to do in production-like environments (`APP_ENV=production/prod/staging`, `COMPOSER_NO_DEV`, `--no-dev`, `CI`): `"warn"`, `"disable"` the plugin, or `"off"` to stay silent. |
+
+Set the environment variable `WINDOWS_EXT_IGNORER_DISABLE=1` to turn the plugin off for a single run, for example on a Windows CI runner.
+
+Existing `config.platform` entries (including `false`) are never overwritten.
+
+---
+
+## 🌍 Global Install
+
+To cover every project without a per-project dev dependency:
+
+```bash
+composer global require masgeek/windows-ext-ignorer
+```
+
+The same `extra` settings can also be placed in the global `composer.json` (in Composer's home directory). Precedence is: built-in defaults, then global, then the project's `composer.json`.
+
+---
+
+## 🔍 Inspecting the Configuration
+
+```bash
+composer ignored-extensions
+```
+
+Prints a table of the extensions the plugin would spoof, where each setting came from (`default`, `global`, `project`), and why any entry is skipped. It works on any OS, although the plugin only acts on Windows.
 
 ---
 
@@ -97,7 +133,7 @@ Example output:
 ✅ Platform config updated successfully.
 ```
 
-Invalid `ignored-extensions` entries (non-string versions, list-style entries) are skipped with a warning that is always shown.
+Invalid configuration entries are skipped with a warning that is always shown.
 
 ---
 

@@ -27,9 +27,18 @@
             "Masgeek\\Tests\\": "tests/"
         }
     },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
     "scripts": {
-        "test": "phpunit",
-        "test:coverage": "phpunit --coverage-clover coverage/clover.xml"
+        "test": "vendor/bin/phpunit --no-coverage",
+        "test:coverage": [
+        "@putenv XDEBUG_MODE=coverage",
+        "@php vendor/bin/phpunit --coverage-text --coverage-clover coverage/clover.xml"
+        ],
+        "coverage:badge": [
+            "@putenv XDEBUG_MODE=coverage",
+            "@php vendor/bin/phpunit --coverage-clover coverage/clover.xml"
+        ]
     },
     "extra": {
         "class": "Masgeek\\Plugin"

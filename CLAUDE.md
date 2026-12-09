@@ -18,10 +18,16 @@ To try the plugin for real, install it into a separate project via a path reposi
 
 ## Architecture
 
-All logic is in `src/Plugin.php` (PSR-4 `Masgeek\` → `src/`, entry point `extra.class`). It implements `PluginInterface` and `EventSubscriberInterface` and subscribes to `PluginEvents::INIT`. `activate()` only stores the Composer/IO instances; `onInit()` does the work on Windows: reads and validates `extra.ignored-extensions` (merged over `defaultIgnoredExtensions`, invalid entries warned and skipped) and applies them via `Config::merge(['config' => ['platform' => ...]])`. Overrides are in memory only; existing `platform` keys (including `false`) are never overwritten and `composer.json` is never written.
+PSR-4 `Masgeek\` → `src/`; entry point `extra.class` = `Plugin`.
 
-Diagnostics go through `writeError` at `VERBOSE` level so stdout stays clean for machine-readable commands. `isWindows()` is `protected` so tests (`tests/PluginTest.php`) override it via an anonymous subclass.
+- `ExtensionResolver` — pure decision logic. Takes global `extra`, project `extra`, root requires and existing `config.platform`; returns `{enabled, disabledReason, entries[], warnings[]}`. Precedence: defaults < global (`~/.composer/composer.json`) < project. Handles `ignored-extensions` (map/list/`false` removal), `windows-ext-ignorer` options (`enabled`, `only-missing`, `strict-root`, `guard`), the `WINDOWS_EXT_IGNORER_DISABLE` env var and production guard. Inputs that touch the runtime (loaded extensions, env, argv) are injected via the constructor, so it is fully unit-testable.
+- `Plugin` — subscribes to `PluginEvents::INIT`; on Windows calls the resolver and applies results with `Config::merge(['config' => ['platform' => ...]])` (in memory only; existing keys are never overwritten). Implements `Capable` to register the command. Tracks keys it injected in a static so the command can ignore them. Protected seams for tests: `isWindows()`, `createResolver()`, `globalExtra()`.
+- `CommandProvider` / `IgnoredExtensionsCommand` — `composer ignored-extensions` table; excluded from coverage.
+
+Diagnostics use `writeError` at `VERBOSE` level (stdout stays clean); only warnings are always shown.
+
+Gotcha when testing end to end: a published copy of this plugin may be installed in the user's global Composer home and will also run; set `COMPOSER_HOME` to an empty dir. Path-repo installs are not refreshed on uncommitted changes; delete `vendor` first.
 
 ## CI / releases (`.github/workflows`)
 
-Branch flow: work on `develop` → push triggers `next-release.yml`, which opens a "Next release" PR to `main` → push to `main` triggers `bump-and-tag.yml`, which auto-tags (no prefix, annotated, via `masgeek/github-tag-action`) and creates a GitHub release. All actions are pinned to commit SHAs (version in a trailing comment); the bump/tag job uses `cancel-in-progress: false`. Dependency updates come from Renovate (`renovate.json`). `.editorconfig` governs formatting.
+CI (`unit-test.yml`) runs `composer test` on PHP 8.2–8.5 and `composer test:coverage` with an 80% threshold on 8.4. Branch flow: work on `develop` → push triggers `next-release.yml`, which opens a "Next release" PR to `main` → push to `main` triggers `bump-and-tag.yml`, which auto-tags (no prefix, annotated, via `masgeek/github-tag-action`) and creates a GitHub release. Dependency updates come from Renovate (`renovate.json`). `.editorconfig` governs formatting.

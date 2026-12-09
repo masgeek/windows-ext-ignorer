@@ -6,19 +6,24 @@ use Composer\Composer;
 use Composer\EventDispatcher\Event;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\IO\IOInterface;
+use Composer\Plugin\Capability\CommandProvider as CommandProviderCapability;
+use Composer\Plugin\Capable;
 use Composer\Plugin\PluginEvents;
 use Composer\Plugin\PluginInterface;
 
-class Plugin implements PluginInterface, EventSubscriberInterface
+class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 {
     private Composer $composer;
     private IOInterface $io;
 
-    /** @var array<string,string> */
-    private array $defaultIgnoredExtensions = [
-        'ext-pcntl' => '1.0.0',
-        'ext-posix' => '1.0.0',
-    ];
+    /** @var array<string,true> Platform keys injected by this plugin in the current process. */
+    private static array $injected = [];
+
+    /** @return list<string> */
+    public static function injectedExtensions(): array
+    {
+        return array_keys(self::$injected);
+    }
 
     public function activate(Composer $composer, IOInterface $io): void
     {
@@ -33,6 +38,13 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         ];
     }
 
+    public function getCapabilities(): array
+    {
+        return [
+            CommandProviderCapability::class => CommandProvider::class,
+        ];
+    }
+
     public function onInit(Event $event): void
     {
         if (!$this->isWindows()) {
@@ -41,31 +53,41 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         $this->log('<info>➡️  Initializing Windows extension overrides</info>');
 
-        $this->applyPlatformOverrides($this->getIgnoredExtensionsFromComposerJson());
+        $resolution = $this->createResolver()->resolveForComposer($this->composer, $this->globalExtra());
+
+        foreach ($resolution['warnings'] as $warning) {
+            $this->warn($warning);
+        }
+
+        if (!$resolution['enabled']) {
+            $this->log("<comment>⏸️  Plugin inactive: {$resolution['disabledReason']}</comment>");
+            return;
+        }
+
+        $this->applyPlatformOverrides($resolution['entries']);
     }
 
     /**
      * Inject fake extensions into Composer config to bypass missing requirements.
-     * Existing `config.platform` entries (including `false`) are never overwritten.
      *
-     * @param array<string,string> $ignoredExtensions
+     * @param list<array{name:string,version:string,source:string,apply:bool,reason:?string}> $entries
      */
-    private function applyPlatformOverrides(array $ignoredExtensions): void
+    private function applyPlatformOverrides(array $entries): void
     {
         $config = $this->composer->getConfig();
         $platformOverrides = $config->get('platform') ?? [];
         $changed = false;
 
-        foreach ($ignoredExtensions as $ext => $version) {
-            if (array_key_exists($ext, $platformOverrides)) {
-                $existing = $platformOverrides[$ext] === false ? 'disabled' : (string) $platformOverrides[$ext];
-                $this->log("<info>✔️  {$ext} already configured ({$existing}), leaving as is</info>");
+        foreach ($entries as $entry) {
+            if (!$entry['apply']) {
+                $this->log("<info>✔️  {$entry['name']}: not spoofed ({$entry['reason']})</info>");
                 continue;
             }
 
-            $platformOverrides[$ext] = $version;
+            $platformOverrides[$entry['name']] = $entry['version'];
+            self::$injected[$entry['name']] = true;
             $changed = true;
-            $this->log("<comment>🛠️  Spoofing missing extension: {$ext}={$version}</comment>");
+            $this->log("<comment>🛠️  Spoofing missing extension: {$entry['name']}={$entry['version']}</comment>");
         }
 
         if (!$changed) {
@@ -91,42 +113,25 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         // Nothing to clean up: the plugin never writes to disk.
     }
 
-    /**
-     * Reads `extra.ignored-extensions` from composer.json and merges with defaults.
-     * Invalid entries are reported and skipped.
-     *
-     * @return array<string,string>
-     */
-    private function getIgnoredExtensionsFromComposerJson(): array
+    /** Seam for tests: the resolver with real runtime inputs (loaded extensions, env, argv). */
+    protected function createResolver(): ExtensionResolver
     {
-        $extra = $this->composer->getPackage()->getExtra();
+        return ExtensionResolver::forRuntime();
+    }
 
-        if (!array_key_exists('ignored-extensions', $extra)) {
-            return $this->defaultIgnoredExtensions;
-        }
+    /**
+     * Seam for tests: `extra` of the global Composer home composer.json (null = read it from disk).
+     *
+     * @return array<string,mixed>|null
+     */
+    protected function globalExtra(): ?array
+    {
+        return null;
+    }
 
-        $configured = $extra['ignored-extensions'];
-
-        if (!is_array($configured)) {
-            $this->warn('extra.ignored-extensions must be an object mapping extension names to versions; ignoring it.');
-            return $this->defaultIgnoredExtensions;
-        }
-
-        $valid = [];
-        foreach ($configured as $ext => $version) {
-            if (!is_string($ext) || !is_string($version) || $version === '') {
-                $label = is_string($ext) ? $ext : json_encode($ext);
-                $this->warn("extra.ignored-extensions: skipping invalid entry {$label} (expected \"ext-name\": \"1.0.0\").");
-                continue;
-            }
-            $valid[strtolower($ext)] = $version;
-        }
-
-        if ($valid !== []) {
-            $this->log('<comment>🔧 Found ignored-extensions in composer.json:</comment> ' . json_encode($valid));
-        }
-
-        return array_merge($this->defaultIgnoredExtensions, $valid);
+    protected function isWindows(): bool
+    {
+        return PHP_OS_FAMILY === 'Windows';
     }
 
     /** Diagnostic output: stderr, verbose only, so command stdout (e.g. JSON) stays clean. */
@@ -138,10 +143,5 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     private function warn(string $message): void
     {
         $this->io->writeError("<warning>windows-ext-ignorer: {$message}</warning>");
-    }
-
-    protected function isWindows(): bool
-    {
-        return PHP_OS_FAMILY === 'Windows';
     }
 }
