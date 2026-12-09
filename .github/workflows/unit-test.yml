@@ -6,10 +6,12 @@ on:
     branches: [ main,develop ]
   workflow_dispatch:
 
-# One run per branch/PR: a newer push cancels the older run, but never on develop/main,
-# because the release workflows start from a completed UnitTests run on those branches.
+# Only a whole superseded run is cancelled (a newer push to the same branch/PR, same trigger).
+# The trigger is part of the group so the push run and the pull_request run for the same commit
+# do not cancel each other, and no matrix job is ever cancelled on its own.
+# Never cancel on develop/main: the release workflows start from a completed UnitTests run there.
 concurrency:
-  group: unit-test-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: unit-test-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
 
 jobs:
