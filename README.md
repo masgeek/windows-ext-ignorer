@@ -126,12 +126,13 @@ Example output:
 
 ```
 ➡️  Initializing Windows extension overrides
-🔧 Found ignored-extensions in composer.json: {"ext-sockets":"1.0.0"}
 🛠️  Spoofing missing extension: ext-pcntl=1.0.0
-🛠️  Spoofing missing extension: ext-posix=1.0.0
-🛠️  Spoofing missing extension: ext-sockets=1.0.0
+✔️  ext-posix: not spoofed (extension is loaded)
+🛠️  Spoofing missing extension: ext-sockets=2.0.0
 ✅ Platform config updated successfully.
 ```
+
+Entries that are skipped are listed with the reason (`extension is loaded`, `already set in config.platform`, `required by the root package (strict-root)`, ...). `composer ignored-extensions` shows the same information without needing `-v`.
 
 Invalid configuration entries are skipped with a warning that is always shown.
 
@@ -141,18 +142,25 @@ Invalid configuration entries are skipped with a warning that is always shown.
 
 1. Subscribes to Composer's `init` plugin event
 2. Does nothing unless the OS is Windows (`PHP_OS_FAMILY === 'Windows'`)
-3. Merges the default extensions with `extra.ignored-extensions` from the root `composer.json`
-4. Adds them to Composer's in-memory `config.platform`; entries you already set there (including `false`) are never overwritten
-5. Nothing is written to disk, so the overrides last only for that Composer process
+3. Resolves the extension list: built-in defaults, then the global `composer.json` `extra`, then the project's `extra` (`ignored-extensions` and the `windows-ext-ignorer` options)
+4. Stops if the plugin is disabled (`enabled: false`, `WINDOWS_EXT_IGNORER_DISABLE`, or the production guard set to `disable`)
+5. Drops entries that should not be spoofed: already in `config.platform`, loaded in PHP (`only-missing`), or required by the root package (`strict-root`)
+6. Adds the rest to Composer's in-memory `config.platform`
+7. Nothing is written to disk, so the overrides last only for that Composer process
 
 ---
 
 ## 🧪 Development
 
+Requires PHP 8.0+ and Composer 2.
+
 ```bash
 composer install
-composer test
+composer test            # PHPUnit without coverage
+composer test:coverage   # text summary, coverage/clover.xml and an HTML report in coverage/html
 ```
+
+Coverage needs Xdebug (or PCOV). CI runs `composer test:coverage` on PHP 8.2–8.5, enforces an 80% line-coverage threshold, shows a per-file table in each job's summary, and uploads the HTML report as the `coverage-report-<php version>` artifact.
 
 ---
 
@@ -163,6 +171,12 @@ composer test
 
 **Q:** Can I use this on Linux or Mac?  
 **A:** No. The plugin only activates on Windows (`PHP_OS_FAMILY === 'Windows'`). On other operating systems, it does nothing.
+
+**Q:** Does it replace `--ignore-platform-reqs`?  
+**A:** Only for the configured extensions. Everything else is still checked normally.
+
+**Q:** Can I inspect the configuration on Linux or Mac?  
+**A:** Yes. `composer ignored-extensions` works on any OS; it just reports that the plugin only acts on Windows.
 
 ---
 
