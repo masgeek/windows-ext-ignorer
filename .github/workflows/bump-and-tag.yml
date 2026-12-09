@@ -3,11 +3,16 @@ on:
   workflow_run:
     workflows: ["UnitTests"]
     types: [completed]
+    # Only runs of the main branch start a version bump
+    branches: [main]
 
 jobs:
   bump-tag-version:
     runs-on: ubuntu-26.04
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
     permissions:
       contents: write
     concurrency:

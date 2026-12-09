@@ -6,9 +6,13 @@ on:
     branches: [ main,develop ]
   workflow_dispatch:
 
+# Only a whole superseded run is cancelled (a newer push to the same branch/PR, same trigger).
+# The trigger is part of the group so the push run and the pull_request run for the same commit
+# do not cancel each other, and no matrix job is ever cancelled on its own.
+# Never cancel on develop/main: the release workflows start from a completed UnitTests run there.
 concurrency:
-  group: unit-test-${{ github.repository_owner }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  group: unit-test-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
 
 jobs:
   unit-test:
@@ -29,13 +33,17 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: pdo, pdo_sqlite, sqlite3
-          coverage: xdebug,pcov
+          coverage: xdebug
           tools: composer:v2
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache Composer packages
         uses: actions/cache@v6
         with:
-          path: ~/.composer/cache
+          path: ${{ steps.composer-cache.outputs.dir }}
           key: composer-${{ matrix.php }}-${{ hashFiles('**/composer.json') }}
           restore-keys: composer-${{ matrix.php }}-
 
@@ -60,3 +68,26 @@ jobs:
         with:
           name: coverage-report-${{ matrix.php }}
           path: coverage/
+
+  # Real Composer run against a fixture package that requires ext-pcntl and ext-posix (Linux-specific extensions).
+  # On Windows the extensions are missing: the baseline install must fail for exactly that reason,
+  # and the same install with the plugin must pass. Runs only after every unit-test job has passed.
+  e2e:
+    name: E2E (windows-latest)
+    needs: unit-test
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+
+      - name: Run end-to-end check
+        shell: bash
+        run: bash .github/scripts/e2e.sh
