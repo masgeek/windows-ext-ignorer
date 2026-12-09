@@ -42,23 +42,21 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress
 
-      - name: Run tests (no coverage)
-        run: composer test
-
       - name: Run tests with coverage
-        if: matrix.php == '8.4'
         run: composer test:coverage
 
+      - name: Publish coverage summary
+        if: always() && hashFiles('coverage/clover.xml') != ''
+        run: php .github/scripts/coverage-summary.php coverage/clover.xml 80 "PHP ${{ matrix.php }}" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check coverage threshold (≥80%)
-        if: matrix.php == '8.4'
         uses: ericsizemore/phpunit-coverage-check-action@2.0.0
         with:
           clover_file: coverage/clover.xml
           threshold: 80
 
       - name: Upload coverage report
-        if: matrix.php == '8.4'
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-report
+          name: coverage-report-${{ matrix.php }}
           path: coverage/
