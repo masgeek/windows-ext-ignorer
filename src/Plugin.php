@@ -6,31 +6,29 @@ use Composer\Composer;
 use Composer\EventDispatcher\Event;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\IO\IOInterface;
+use Composer\Plugin\Capability\CommandProvider as CommandProviderCapability;
+use Composer\Plugin\Capable;
 use Composer\Plugin\PluginEvents;
 use Composer\Plugin\PluginInterface;
 
-class Plugin implements PluginInterface, EventSubscriberInterface
+class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 {
     private Composer $composer;
     private IOInterface $io;
 
-    /** @var array<string,string> */
-    private array $defaultIgnoredExtensions = [
-        'ext-pcntl' => '1.0.0',
-        'ext-posix' => '1.0.0',
-    ];
+    /** @var array<string,true> Platform keys injected by this plugin in the current process. */
+    private static array $injected = [];
 
-    /** @var array<string,string> */
-    private array $ignoredExtensions = [];
+    /** @return list<string> */
+    public static function injectedExtensions(): array
+    {
+        return array_keys(self::$injected);
+    }
 
     public function activate(Composer $composer, IOInterface $io): void
     {
         $this->composer = $composer;
         $this->io = $io;
-
-        if ($this->isWindows()) {
-            $this->applyPlatformOverrides();
-        }
     }
 
     public static function getSubscribedEvents(): array
@@ -40,33 +38,60 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         ];
     }
 
+    public function getCapabilities(): array
+    {
+        return [
+            CommandProviderCapability::class => CommandProvider::class,
+        ];
+    }
+
     public function onInit(Event $event): void
     {
         if (!$this->isWindows()) {
             return;
         }
 
-        $this->io->write("<info>➡️  Initializing Windows extension overrides</info>");
+        $this->log('<info>➡️  Initializing Windows extension overrides</info>');
 
-        $this->ignoredExtensions = $this->getIgnoredExtensionsFromComposerJson();
-        $this->applyPlatformOverrides();
+        $resolution = $this->createResolver()->resolveForComposer($this->composer, $this->globalExtra());
+
+        foreach ($resolution['warnings'] as $warning) {
+            $this->warn($warning);
+        }
+
+        if (!$resolution['enabled']) {
+            $this->log("<comment>⏸️  Plugin inactive: {$resolution['disabledReason']}</comment>");
+            return;
+        }
+
+        $this->applyPlatformOverrides($resolution['entries']);
     }
 
     /**
      * Inject fake extensions into Composer config to bypass missing requirements.
+     *
+     * @param list<array{name:string,version:string,source:string,apply:bool,reason:?string}> $entries
      */
-    private function applyPlatformOverrides(): void
+    private function applyPlatformOverrides(array $entries): void
     {
         $config = $this->composer->getConfig();
         $platformOverrides = $config->get('platform') ?? [];
+        $changed = false;
 
-        foreach ($this->ignoredExtensions as $ext => $version) {
-            if (!isset($platformOverrides[$ext])) {
-                $platformOverrides[$ext] = $version;
-                $this->io->write("<comment>🛠️  Spoofing missing extension: {$ext}={$version}</comment>");
-            } else {
-                $this->io->write("<info>✔️  {$ext} already set to {$platformOverrides[$ext]}</info>", true, IOInterface::VERBOSE);
+        foreach ($entries as $entry) {
+            if (!$entry['apply']) {
+                $this->log("<info>✔️  {$entry['name']}: not spoofed ({$entry['reason']})</info>");
+                continue;
             }
+
+            $platformOverrides[$entry['name']] = $entry['version'];
+            self::$injected[$entry['name']] = true;
+            $changed = true;
+            $this->log("<comment>🛠️  Spoofing missing extension: {$entry['name']}={$entry['version']}</comment>");
+        }
+
+        if (!$changed) {
+            return;
         }
 
         $config->merge([
@@ -75,39 +100,48 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             ],
         ]);
 
-        $this->io->write("<info>✅ Platform config updated successfully.</info>");
+        $this->log('<info>✅ Platform config updated successfully.</info>');
     }
 
     public function deactivate(Composer $composer, IOInterface $io): void
     {
-        $io->write("<comment>WindowsExtIgnorerPlugin deactivated.</comment>");
+        // Nothing to clean up: overrides only live in Composer's in-memory config.
     }
 
     public function uninstall(Composer $composer, IOInterface $io): void
     {
-        $io->write("<comment>WindowsExtIgnorerPlugin uninstalled.</comment>");
+        // Nothing to clean up: the plugin never writes to disk.
+    }
+
+    /** Seam for tests: the resolver with real runtime inputs (loaded extensions, env, argv). */
+    protected function createResolver(): ExtensionResolver
+    {
+        return ExtensionResolver::forRuntime();
     }
 
     /**
-     * Reads `extra.ignored-extensions` from composer.json and merges with defaults.
+     * Seam for tests: `extra` of the global Composer home composer.json (null = read it from disk).
      *
-     * @return array<string,string>
+     * @return array<string,mixed>|null
      */
-    private function getIgnoredExtensionsFromComposerJson(): array
+    protected function globalExtra(): ?array
     {
-        $extraConfig = $this->composer->getPackage()->getExtra();
-        $composerJsonExtensions = [];
-
-        if (!empty($extraConfig['ignored-extensions'])) {
-            $composerJsonExtensions = $extraConfig['ignored-extensions'];
-            $this->io->write("<comment>🔧 Found ignored-extensions in composer.json:</comment> " . json_encode($composerJsonExtensions));
-        }
-
-        return array_merge($this->defaultIgnoredExtensions, $composerJsonExtensions);
+        return null;
     }
 
-    private function isWindows(): bool
+    protected function isWindows(): bool
     {
         return PHP_OS_FAMILY === 'Windows';
+    }
+
+    /** Diagnostic output: stderr, verbose only, so command stdout (e.g. JSON) stays clean. */
+    private function log(string $message): void
+    {
+        $this->io->writeError($message, true, IOInterface::VERBOSE);
+    }
+
+    private function warn(string $message): void
+    {
+        $this->io->writeError("<warning>windows-ext-ignorer: {$message}</warning>");
     }
 }

@@ -1,29 +1,52 @@
-name: NextRelease
-on:
-  push:
-    branches:
-     - 'develop'
-jobs:
-  action-pull-request:
-    runs-on: ubuntu-26.04
+name: Next Release PR
 
-    concurrency:
-      cancel-in-progress: true
-      group: release-${{ github.ref }}
+on:
+  workflow_run:
+    workflows: ["UnitTests"]
+    types: [completed]
+    # The release PR is develop -> main, so only a passing push to develop matters
+    branches: [develop]
+  workflow_dispatch:
+
+# One run at a time: runs queue so the release PR is never half-updated
+concurrency:
+  group: next-release-pr
+  cancel-in-progress: false
+
+# PR creation uses the GitHub App token; GITHUB_TOKEN needs nothing beyond read.
+permissions:
+  contents: read
+
+jobs:
+  next_release_pr:
+    runs-on: ubuntu-24.04
+    name: Next Release PR
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+
     steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Create pull request
         uses: devops-infra/action-pull-request@v1.4.0
         with:
-          github_token: ${{ secrets.PAT_WITH_WORKFLOW_SCOPE }}
+          github_token: ${{ steps.app-token.outputs.token }}
           title: 'Next release'
           reviewer: ${{ github.actor }}
           assignee: ${{ github.actor }}
           target_branch: main
-          label: automatic,release
-          new_string: ${{ github.event.commits[0].message }}
-          get_diff: true
+          label: release
+          template: .github/PULL_REQUEST_TEMPLATE/release.md
+          get_diff: false

@@ -14,12 +14,31 @@
         "composer-plugin-api": "^2.0"
     },
     "require-dev": {
-        "composer/composer": "^2.0"
+        "composer/composer": "^2.0",
+        "phpunit/phpunit": "^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0" 
     },
     "autoload": {
         "psr-4": {
             "Masgeek\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Masgeek\\Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "test": "vendor/bin/phpunit --no-coverage",
+        "test:coverage": [
+        "@putenv XDEBUG_MODE=coverage",
+        "@php vendor/bin/phpunit --coverage-text --coverage-clover coverage/clover.xml --coverage-html coverage/html"
+        ],
+        "coverage:badge": [
+            "@putenv XDEBUG_MODE=coverage",
+            "@php vendor/bin/phpunit --coverage-clover coverage/clover.xml"
+        ]
     },
     "extra": {
         "class": "Masgeek\\Plugin"
