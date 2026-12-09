@@ -18,13 +18,7 @@
             <html outputDirectory="coverage/"
                   lowUpperBound="60" highLowerBound="95"
                   colorSuccessLow="#e3f4e1" colorSuccessMedium="#c5e8c0" colorSuccessHigh="#a3d99b"
-                  colorSuccessBar="#2e8b3d"
-                  colorWarning="#fff4d6" colorWarningBar="#e5a100"
-                  colorDanger="#fde0dc" colorDangerBar="#d93025"
-                  colorSuccessLowDark="#1d3a22" colorSuccessMediumDark="#25502d" colorSuccessHighDark="#2e6a39"
-                  colorSuccessBarDark="#4caf5d"
-                  colorWarningDark="#3d3010" colorWarningBarDark="#e0a800"
-                  colorDangerDark="#4a2420" colorDangerBarDark="#ff6b5e"/>
+                  colorWarning="#fff4d6" colorDanger="#fde0dc"/>
             <clover outputFile="coverage/clover.xml"/>
             <text outputFile="coverage/coverage.txt"/>
         </report>
