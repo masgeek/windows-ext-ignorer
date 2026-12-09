@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   next_release_pr:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     name: Next Release PR
     if: >
       github.event_name == 'workflow_dispatch' ||
