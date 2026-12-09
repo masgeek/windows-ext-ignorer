@@ -40,6 +40,8 @@ It’s recommended to install the plugin as a **development dependency**, since 
 composer require --dev masgeek/windows-ext-ignorer
 ```
 
+> **Install the plugin first.** Composer resolves requirements before it loads a plugin that is installed in the same run, so install the plugin on its own, then add or update the packages that need the spoofed extensions. A global install (below) avoids this ordering issue.
+
 ---
 
 ## 🚀 Usage
@@ -159,6 +161,8 @@ composer install
 composer test            # PHPUnit without coverage
 composer test:coverage   # text summary, coverage/clover.xml and an HTML report in coverage/html
 ```
+
+`bash .github/scripts/e2e.sh` runs a real Composer install against a fixture package that requires `ext-pcntl` and `ext-posix`. Without the plugin it must fail where those extensions are missing (Windows) and pass where they exist (Linux); with the plugin it must pass on both. CI runs it on Ubuntu and Windows.
 
 Coverage needs Xdebug (or PCOV). CI runs `composer test:coverage` on PHP 8.2–8.5, enforces an 80% line-coverage threshold, shows a per-file table in each job's summary, and uploads the HTML report as the `coverage-report-<php version>` artifact.
 

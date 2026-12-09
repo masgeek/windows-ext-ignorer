@@ -13,6 +13,7 @@ composer install
 composer test                                   # PHPUnit, no coverage (phpunit.xml.dist)
 composer test:coverage                          # needs Xdebug/PCOV; writes coverage/clover.xml and coverage/html
 vendor/bin/phpunit --filter testDefaultsAppliedOnWindows   # single test
+bash .github/scripts/e2e.sh                     # real-Composer end-to-end check (needs `composer` on PATH)
 php .github/scripts/coverage-summary.php coverage/clover.xml 80   # the Markdown table CI puts in the job summary
 ```
 
@@ -36,7 +37,7 @@ Gotcha when testing end to end: a published copy of this plugin may be installed
 
 ## CI / releases (`.github/workflows`)
 
-- `unit-test.yml` (UnitTests): matrix PHP 8.2–8.5, `composer test:coverage` on every version, 80% threshold, per-file Markdown summary (`.github/scripts/coverage-summary.php`), HTML report artifact per version.
+- `unit-test.yml` (UnitTests): matrix PHP 8.2–8.5 on Ubuntu plus Windows (8.2 and 8.5; the plugin's real OS), an `e2e` job on Ubuntu and Windows (`.github/scripts/e2e.sh`: fixture package needing ext-pcntl/posix — baseline must fail on Windows and pass on Linux, with the plugin it must pass on both; the plugin must be installed in a separate step before the fixture), the coverage threshold check is Linux-only (Docker action), `composer test:coverage` on every version, 80% threshold, per-file Markdown summary (`.github/scripts/coverage-summary.php`), HTML report artifact per version.
 - `next-release.yml`: after UnitTests succeeds on a push to `develop`, opens/updates a "Next release" PR to `main` using a GitHub App token and `.github/PULL_REQUEST_TEMPLATE/release.md`.
 - `bump-and-tag.yml`: after UnitTests succeeds on `main`, tags (no prefix, annotated, via `masgeek/github-tag-action`) and creates a GitHub release.
 - `pr-automation.yml`: auto-approves the PR after a successful UnitTests push run, using the GitHub App token.
