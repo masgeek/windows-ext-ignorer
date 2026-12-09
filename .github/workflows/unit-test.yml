@@ -78,8 +78,25 @@ jobs:
           name: coverage-report-${{ matrix.os }}-${{ matrix.php }}
           path: coverage/
 
-  # Runs only after every unit-test job has passed; lives in its own file (e2e.yml).
+  # Real Composer run against a fixture package that requires ext-pcntl and ext-posix (Linux-specific extensions).
+  # On Windows the extensions are missing: the baseline install must fail for exactly that reason,
+  # and the same install with the plugin must pass. Runs only after every unit-test job has passed.
   e2e:
-    name: E2E
+    name: E2E (windows-latest)
     needs: unit-test
-    uses: ./.github/workflows/e2e.yml
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+
+      - name: Run end-to-end check
+        shell: bash
+        run: bash .github/scripts/e2e.sh

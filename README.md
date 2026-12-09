@@ -162,7 +162,7 @@ composer test            # PHPUnit without coverage
 composer test:coverage   # text summary, coverage/clover.xml and an HTML report in coverage/html
 ```
 
-`bash .github/scripts/e2e.sh` runs a real Composer install against a fixture package that requires `ext-pcntl` and `ext-posix`. Without the plugin it must fail where those extensions are missing (Windows) and pass where they exist (Linux); with the plugin it must pass on both. CI runs it on Windows only (`e2e.yml`), after the unit tests pass.
+`bash .github/scripts/e2e.sh` runs a real Composer install against a fixture package that requires `ext-pcntl` and `ext-posix`. Without the plugin it must fail where those extensions are missing (Windows) and pass where they exist (Linux); with the plugin it must pass on both. CI runs it on Windows only, as the `e2e` job in `unit-test.yml`, after the unit tests pass.
 
 Coverage needs Xdebug. CI runs `composer test:coverage` on PHP 8.2–8.5 (Ubuntu) and on PHP 8.2 and 8.5 (Windows), shows a per-file table in each job's summary, and uploads the HTML report as the `coverage-report-<os>-<php version>` artifact. The 80% line-coverage threshold is enforced on the Ubuntu jobs only (it uses a Docker action).
 
