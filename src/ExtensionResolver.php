@@ -4,6 +4,8 @@ namespace Masgeek;
 
 use Closure;
 use Composer\Composer;
+use Composer\Semver\VersionParser;
+use UnexpectedValueException;
 
 /**
  * Pure decision logic: which platform extensions should be spoofed, and why.
@@ -298,7 +300,7 @@ final class ExtensionResolver
             } elseif (is_string($key) && trim($key) !== '' && $value === false) {
                 $name = $key;
                 $version = false;
-            } elseif (is_string($key) && trim($key) !== '' && is_string($value) && $value !== '') {
+            } elseif (is_string($key) && trim($key) !== '' && is_string($value) && $this->isValidVersion($value)) {
                 $name = $key;
                 $version = $value;
             } else {
@@ -312,6 +314,16 @@ final class ExtensionResolver
         }
 
         return $parsed;
+    }
+
+    private function isValidVersion(string $version): bool
+    {
+        try {
+            (new VersionParser())->normalize($version);
+            return true;
+        } catch (UnexpectedValueException) {
+            return false;
+        }
     }
 
     private function normalize(string $name): string

@@ -46,6 +46,16 @@ class ExtensionResolverTest extends TestCase
         $this->assertTrue($r['lib-curl']['apply']);
     }
 
+    public function testMalformedVersionIsSkippedWithWarning(): void
+    {
+        $r = $this->resolver()->resolve([], ['ignored-extensions' => ['ext-gd' => 'not-a-version', 'ext-sockets' => '2.1.0']], [], []);
+        $byName = $this->byName($r);
+
+        $this->assertArrayNotHasKey('ext-gd', $byName);
+        $this->assertSame('2.1.0', $byName['ext-sockets']['version']);
+        $this->assertCount(1, $r['warnings']);
+    }
+
     public function testFalseRemovesADefault(): void
     {
         $r = $this->byName($this->resolver()->resolve([], ['ignored-extensions' => ['ext-posix' => false]], [], []));
