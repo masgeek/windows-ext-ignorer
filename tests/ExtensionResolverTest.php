@@ -192,9 +192,12 @@ class ExtensionResolverTest extends TestCase
         $this->assertSame('platform package disabled in config.platform', $r['ext-posix']['reason']);
     }
 
-    public function testForRuntimeBuildsAResolver(): void
+    public function testForRuntimeDetectsLoadedExtensionsByComposerName(): void
     {
-        $this->assertInstanceOf(ExtensionResolver::class, ExtensionResolver::forRuntime());
+        $r = $this->byName(ExtensionResolver::forRuntime()->resolve([], ['ignored-extensions' => ['ext-json' => '9.9.9']], [], []));
+
+        $this->assertFalse($r['ext-json']['apply']);
+        $this->assertSame('extension is loaded', $r['ext-json']['reason']);
     }
 
     public function testResolveForComposerIgnoresGivenPlatformKeys(): void

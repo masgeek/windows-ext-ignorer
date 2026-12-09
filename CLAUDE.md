@@ -30,4 +30,4 @@ Gotcha when testing end to end: a published copy of this plugin may be installed
 
 ## CI / releases (`.github/workflows`)
 
-CI (`unit-test.yml`) runs `composer test` on PHP 8.2–8.5 and `composer test:coverage` with an 80% threshold on 8.4. Branch flow: work on `develop` → push triggers `next-release.yml`, which opens a "Next release" PR to `main` → push to `main` triggers `bump-and-tag.yml`, which auto-tags (no prefix, annotated, via `masgeek/github-tag-action`) and creates a GitHub release. Dependency updates come from Renovate (`renovate.json`). `.editorconfig` governs formatting.
+CI (`unit-test.yml`) runs `composer test:coverage` with an 80% threshold on every PHP version in the 8.2–8.5 matrix. Branch flow: work on `develop` → push triggers `next-release.yml`, which opens a "Next release" PR to `main` → push to `main` triggers `bump-and-tag.yml`, which auto-tags (no prefix, annotated, via `masgeek/github-tag-action`) and creates a GitHub release. Dependency updates come from Renovate (`renovate.json`). `.editorconfig` governs formatting.

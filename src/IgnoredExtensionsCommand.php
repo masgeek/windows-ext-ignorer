@@ -23,7 +23,7 @@ class IgnoredExtensionsCommand extends BaseCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $resolution = ExtensionResolver::forRuntime()->resolveForComposer($this->requireComposer(), null, Plugin::injectedExtensions());
+        $resolution = ExtensionResolver::forRuntime()->resolveForComposer($this->getComposer(), null, Plugin::injectedExtensions());
 
         $output->writeln('OS: ' . PHP_OS_FAMILY . (PHP_OS_FAMILY === 'Windows' ? '' : ' (plugin only acts on Windows)'));
 

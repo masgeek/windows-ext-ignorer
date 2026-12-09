@@ -54,8 +54,14 @@ final class ExtensionResolver
     {
         $argv = $_SERVER['argv'] ?? [];
 
+        // Composer names extensions lower-case with spaces as dashes (e.g. "Zend OPcache" => ext-zend-opcache).
+        $loaded = array_flip(array_map(
+            static fn (string $name): string => strtolower(str_replace(' ', '-', $name)),
+            get_loaded_extensions()
+        ));
+
         return new self(
-            static fn (string $ext): bool => extension_loaded($ext),
+            static fn (string $ext): bool => isset($loaded[$ext]),
             is_array($env = getenv()) ? $env : [],
             is_array($argv) ? array_map('strval', $argv) : []
         );
@@ -89,7 +95,7 @@ final class ExtensionResolver
     {
         $package = $composer->getPackage();
         $requires = [];
-        foreach ([...$package->getRequires(), ...$package->getDevRequires()] as $link) {
+        foreach (array_merge($package->getRequires(), $package->getDevRequires()) as $link) {
             $requires[] = strtolower($link->getTarget());
         }
 
