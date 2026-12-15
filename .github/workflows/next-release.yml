@@ -40,7 +40,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
 
       - name: Create pull request
-        uses: devops-infra/action-pull-request@v1.4.0
+        uses: devops-infra/action-pull-request@v1.4.1
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           title: 'Next release'
